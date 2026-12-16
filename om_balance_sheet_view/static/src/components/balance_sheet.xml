@@ -1,0 +1,632 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="om_balance_sheet_view.BalanceSheet">
+        <div class="o_om_balance_sheet d-flex flex-column h-100">
+            <!-- Top Control Bar -->
+            <div class="o_bs_control_panel d-flex flex-wrap align-items-center justify-content-between gap-2 px-3 py-2 border-bottom">
+                <div class="d-flex align-items-center gap-2">
+                    <button type="button" class="btn btn-primary btn-sm px-3" t-on-click="onPrintPdf">
+                        Print
+                    </button>
+                    <span class="o_bs_title fw-semibold fs-5 ms-1" t-esc="reportTitle"/>
+                    <Dropdown>
+                        <button type="button" class="btn btn-link btn-sm text-muted p-1" title="Options">
+                            <i class="fa fa-cog"/>
+                        </button>
+                        <t t-set-slot="content">
+                            <DropdownItem onSelected="() => this.unfoldAll()">
+                                <i class="fa fa-plus-square-o me-2"/>Unfold All
+                            </DropdownItem>
+                            <DropdownItem onSelected="() => this.foldAll()">
+                                <i class="fa fa-minus-square-o me-2"/>Fold All
+                            </DropdownItem>
+                            <DropdownItem t-if="isTaxReport" onSelected="() => this.onCloseTaxPeriod()">
+                                <i class="fa fa-lock me-2"/>Close Tax Period
+                            </DropdownItem>
+                            <DropdownItem onSelected="() => this.onOpenClassicWizard()">
+                                <i class="fa fa-sliders me-2"/>Classic Print Wizard
+                            </DropdownItem>
+                        </t>
+                    </Dropdown>
+                </div>
+
+                <!-- Filter Pills -->
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <div t-if="hasSearch" class="input-group input-group-sm o_bs_search_box">
+                        <span class="input-group-text bg-transparent border-end-0 text-muted">
+                            <i class="fa fa-search"/>
+                        </span>
+                        <input type="text"
+                               class="form-control border-start-0"
+                               placeholder="Search..."
+                               t-model="state.searchQuery"/>
+                    </div>
+                    <!-- Date Filter -->
+                    <Dropdown>
+                        <button type="button" class="btn btn-secondary btn-sm o_bs_filter_btn">
+                            <i class="fa fa-calendar me-1"/>
+                            <span t-esc="dateFilterLabel"/>
+                        </button>
+                        <t t-set-slot="content">
+                            <t t-if="isPeriodReport">
+                                <DropdownItem onSelected="() => this.setDatePreset('this_month')">This Month</DropdownItem>
+                                <DropdownItem onSelected="() => this.setDatePreset('this_quarter')">This Quarter</DropdownItem>
+                                <DropdownItem onSelected="() => this.setDatePreset('this_year')">This Financial Year</DropdownItem>
+                                <div class="dropdown-divider"/>
+                                <DropdownItem onSelected="() => this.setDatePreset('last_month')">Last Month</DropdownItem>
+                                <DropdownItem onSelected="() => this.setDatePreset('last_quarter')">Last Quarter</DropdownItem>
+                                <DropdownItem onSelected="() => this.setDatePreset('last_year')">Last Financial Year</DropdownItem>
+                                <div class="dropdown-divider"/>
+                                <div class="px-3 py-2" t-on-click.stop="">
+                                    <label class="form-label small text-muted mb-1">Start Date</label>
+                                    <input type="date"
+                                           class="form-control form-control-sm mb-2"
+                                           t-att-value="state.dateFrom"
+                                           t-on-change="onCustomDateFromChange"/>
+                                    <label class="form-label small text-muted mb-1">End Date</label>
+                                    <input type="date"
+                                           class="form-control form-control-sm"
+                                           t-att-value="state.dateTo"
+                                           t-on-change="onCustomDateChange"/>
+                                </div>
+                            </t>
+                            <t t-else="">
+                                <DropdownItem onSelected="() => this.setDatePreset('today')">Today</DropdownItem>
+                                <DropdownItem onSelected="() => this.setDatePreset('last_month')">End of Last Month</DropdownItem>
+                                <DropdownItem onSelected="() => this.setDatePreset('last_quarter')">End of Last Quarter</DropdownItem>
+                                <DropdownItem onSelected="() => this.setDatePreset('last_year')">End of Last Financial Year</DropdownItem>
+                                <div class="dropdown-divider"/>
+                                <div class="px-3 py-2" t-on-click.stop="">
+                                    <label class="form-label small text-muted mb-1">Custom As of Date</label>
+                                    <input type="date"
+                                           class="form-control form-control-sm"
+                                           t-att-value="state.dateTo"
+                                           t-on-change="onCustomDateChange"/>
+                                </div>
+                            </t>
+                        </t>
+                    </Dropdown>
+
+                    <!-- Comparison Filter -->
+                    <Dropdown>
+                        <button type="button"
+                                t-attf-class="btn btn-sm o_bs_filter_btn #{state.comparison !== 'none' ? 'btn-primary' : 'btn-secondary'}">
+                            <t t-esc="comparisonLabel"/>
+                        </button>
+                        <t t-set-slot="content">
+                            <DropdownItem onSelected="() => this.setComparison('none')">No Comparison</DropdownItem>
+                            <DropdownItem onSelected="() => this.setComparison('previous_period')">Previous Period</DropdownItem>
+                            <DropdownItem onSelected="() => this.setComparison('same_last_year')">Same Period Last Year</DropdownItem>
+                            <div class="dropdown-divider"/>
+                            <div class="px-3 py-2" t-on-click.stop="">
+                                <t t-if="isPeriodReport">
+                                    <label class="form-label small text-muted mb-1">Comparison Start</label>
+                                    <input type="date"
+                                           class="form-control form-control-sm mb-2"
+                                           t-att-value="state.comparisonDateFrom"
+                                           t-on-change="onComparisonDateFromChange"/>
+                                </t>
+                                <label class="form-label small text-muted mb-1">
+                                    <t t-if="isPeriodReport">Comparison End</t>
+                                    <t t-else="">Custom Comparison Date</t>
+                                </label>
+                                <input type="date"
+                                       class="form-control form-control-sm"
+                                       t-att-value="state.comparisonDateTo"
+                                       t-on-change="onComparisonDateChange"/>
+                            </div>
+                        </t>
+                    </Dropdown>
+
+                    <!-- Partner Account Type Filter (Partner Ledger) -->
+                    <Dropdown t-if="isPartnerLedger">
+                        <button type="button" class="btn btn-secondary btn-sm o_bs_filter_btn">
+                            <i class="fa fa-user me-1"/>
+                            <t t-esc="partnerAccountTypeLabel"/>
+                        </button>
+                        <t t-set-slot="content">
+                            <DropdownItem onSelected="() => this.setPartnerAccountType('customer_supplier')">
+                                <i t-attf-class="fa fa-check me-2 #{state.partnerAccountType === 'customer_supplier' ? '' : 'opacity-0'}"/>
+                                Trade Partners (Receivable &amp; Payable)
+                            </DropdownItem>
+                            <DropdownItem onSelected="() => this.setPartnerAccountType('customer')">
+                                <i t-attf-class="fa fa-check me-2 #{state.partnerAccountType === 'customer' ? '' : 'opacity-0'}"/>
+                                Receivable Accounts
+                            </DropdownItem>
+                            <DropdownItem onSelected="() => this.setPartnerAccountType('supplier')">
+                                <i t-attf-class="fa fa-check me-2 #{state.partnerAccountType === 'supplier' ? '' : 'opacity-0'}"/>
+                                Payable Accounts
+                            </DropdownItem>
+                            <div class="dropdown-divider"/>
+                            <DropdownItem onSelected="() => this.toggleIncludeReconciled()">
+                                <i t-attf-class="fa fa-check me-2 #{state.includeReconciled ? '' : 'opacity-0'}"/>
+                                Include Reconciled Entries
+                            </DropdownItem>
+                        </t>
+                    </Dropdown>
+
+                    <!-- Target Moves Filter -->
+                    <Dropdown>
+                        <button type="button" class="btn btn-secondary btn-sm o_bs_filter_btn">
+                            <i class="fa fa-filter me-1"/>
+                            <t t-esc="targetMoveLabel"/>
+                        </button>
+                        <t t-set-slot="content">
+                            <DropdownItem onSelected="() => this.setTargetMove('posted')">
+                                <i t-attf-class="fa fa-check me-2 #{state.targetMove === 'posted' ? '' : 'opacity-0'}"/>
+                                Posted Entries, Accrual Basis
+                            </DropdownItem>
+                            <DropdownItem onSelected="() => this.setTargetMove('all')">
+                                <i t-attf-class="fa fa-check me-2 #{state.targetMove === 'all' ? '' : 'opacity-0'}"/>
+                                All Entries
+                            </DropdownItem>
+                        </t>
+                    </Dropdown>
+
+                    <!-- Report Switcher -->
+                    <Dropdown>
+                        <button type="button" class="btn btn-secondary btn-sm o_bs_filter_btn">
+                            <i class="fa fa-file-text-o me-1"/>
+                            Report: <t t-esc="reportPillLabel"/>
+                        </button>
+                        <t t-set-slot="content">
+                            <DropdownItem onSelected="() => this.switchReport('balance_sheet')">
+                                <i t-attf-class="fa fa-check me-2 #{!isPeriodReport ? '' : 'opacity-0'}"/>
+                                Balance Sheet
+                            </DropdownItem>
+                            <DropdownItem onSelected="() => this.switchReport('profit_and_loss')">
+                                <i t-attf-class="fa fa-check me-2 #{isProfitAndLoss ? '' : 'opacity-0'}"/>
+                                Profit and Loss
+                            </DropdownItem>
+                            <DropdownItem onSelected="() => this.switchReport('cash_flow')">
+                                <i t-attf-class="fa fa-check me-2 #{isCashFlow ? '' : 'opacity-0'}"/>
+                                Indirect Cash Flow Statement
+                            </DropdownItem>
+                            <DropdownItem onSelected="() => this.switchReport('trial_balance')">
+                                <i t-attf-class="fa fa-check me-2 #{isTrialBalance ? '' : 'opacity-0'}"/>
+                                Trial Balance
+                            </DropdownItem>
+                            <DropdownItem onSelected="() => this.switchReport('general_ledger')">
+                                <i t-attf-class="fa fa-check me-2 #{isGeneralLedger ? '' : 'opacity-0'}"/>
+                                General Ledger
+                            </DropdownItem>
+                            <DropdownItem onSelected="() => this.switchReport('partner_ledger')">
+                                <i t-attf-class="fa fa-check me-2 #{isPartnerLedger ? '' : 'opacity-0'}"/>
+                                Partner Ledger
+                            </DropdownItem>
+                            <DropdownItem onSelected="() => this.switchReport('tax_report')">
+                                <i t-attf-class="fa fa-check me-2 #{isTaxReport ? '' : 'opacity-0'}"/>
+                                Tax Return
+                            </DropdownItem>
+                        </t>
+                    </Dropdown>
+
+                    <!-- Unit Scale Filter -->
+                    <Dropdown>
+                        <button type="button" class="btn btn-secondary btn-sm o_bs_filter_btn">
+                            <t t-esc="unitScaleLabel"/>
+                        </button>
+                        <t t-set-slot="content">
+                            <DropdownItem onSelected="() => this.setUnitScale('unit')">
+                                In <t t-esc="state.data?.currency?.symbol || '$'"/> (Units)
+                            </DropdownItem>
+                            <DropdownItem onSelected="() => this.setUnitScale('thousand')">
+                                In k<t t-esc="state.data?.currency?.symbol || '$'"/> (Thousands)
+                            </DropdownItem>
+                            <DropdownItem onSelected="() => this.setUnitScale('million')">
+                                In M<t t-esc="state.data?.currency?.symbol || '$'"/> (Millions)
+                            </DropdownItem>
+                        </t>
+                    </Dropdown>
+                </div>
+            </div>
+
+            <!-- Unposted Entries Banner -->
+            <div t-if="state.data?.unposted_warning and !state.bannerDismissed"
+                 class="o_bs_unposted_banner d-flex align-items-center justify-content-between px-3 py-2 text-white">
+                <div class="w-100 text-center small">
+                    There are unposted Journal Entries prior or included in this period.
+                </div>
+                <button type="button"
+                        class="btn-close btn-close-white btn-sm ms-2"
+                        aria-label="Close"
+                        t-on-click="dismissBanner"/>
+            </div>
+
+            <!-- Scrollable Report Body -->
+            <div class="o_bs_content flex-grow-1 overflow-auto p-3 p-md-4">
+                <div t-if="state.loading" class="text-center py-5 text-muted">
+                    <i class="fa fa-spinner fa-spin fa-2x mb-2"/>
+                    <div>Loading <t t-esc="reportTitle"/>...</div>
+                </div>
+
+                <div t-elif="state.data"
+                     t-attf-class="o_bs_paper mx-auto p-3 p-md-4 rounded border #{(isTrialBalance or isGeneralLedger or isPartnerLedger or isTaxReport) ? 'o_bs_paper_wide' : ''}">
+                    <div t-if="(isTrialBalance or isGeneralLedger or isPartnerLedger) and state.data.company_name"
+                         class="text-muted small mb-2"
+                         t-esc="state.data.company_name"/>
+                    <table t-if="isTrialBalance" class="table table-sm o_bs_table mb-0">
+                        <thead>
+                            <tr class="o_bs_thead_row">
+                                <th class="border-0"/>
+                                <th class="text-center o_bs_tb_group_hdr fw-normal text-muted border-bottom">
+                                    Initial Balance
+                                </th>
+                                <th colspan="2" class="text-center o_bs_tb_group_hdr fw-normal text-muted border-bottom">
+                                    <t t-esc="dateFilterLabel"/>
+                                </th>
+                                <th class="text-center o_bs_tb_group_hdr fw-normal text-muted border-bottom">
+                                    End Balance
+                                </th>
+                                <th class="border-0 o_bs_info_col"/>
+                            </tr>
+                            <tr class="o_bs_thead_row">
+                                <th class="border-0"/>
+                                <th class="border-0 text-end o_bs_amount_col fw-normal text-muted">Balance</th>
+                                <th class="border-0 text-end o_bs_amount_col fw-normal text-muted">Debit</th>
+                                <th class="border-0 text-end o_bs_amount_col fw-normal text-muted">Credit</th>
+                                <th class="border-0 text-end o_bs_amount_col fw-normal text-muted">Balance</th>
+                                <th class="border-0 o_bs_info_col"/>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <t t-foreach="visibleLines" t-as="line" t-key="line.id">
+                                <tr t-attf-class="o_bs_row o_bs_type_#{line.type}">
+                                    <td class="o_bs_name_cell">
+                                        <t t-if="line.type === 'account'">
+                                            <a href="#"
+                                               class="o_bs_account_link text-decoration-none"
+                                               t-on-click.prevent="() => this.openJournalItems(line)">
+                                                <t t-esc="line.name"/>
+                                            </a>
+                                        </t>
+                                        <t t-else="">
+                                            <t t-esc="line.name"/>
+                                        </t>
+                                    </td>
+                                    <td class="text-end o_bs_amount_cell">
+                                        <span t-attf-class="#{isNegative(line.init_balance) ? 'text-danger' : (isZero(line.init_balance) ? 'text-muted' : '')}">
+                                            <t t-esc="formatAmount(line.init_balance)"/>
+                                        </span>
+                                    </td>
+                                    <td class="text-end o_bs_amount_cell">
+                                        <span t-attf-class="#{isZero(line.debit) ? 'text-muted' : ''}">
+                                            <t t-esc="formatAmount(line.debit)"/>
+                                        </span>
+                                    </td>
+                                    <td class="text-end o_bs_amount_cell">
+                                        <span t-attf-class="#{isZero(line.credit) ? 'text-muted' : ''}">
+                                            <t t-esc="formatAmount(line.credit)"/>
+                                        </span>
+                                    </td>
+                                    <td class="text-end o_bs_amount_cell">
+                                        <span t-attf-class="#{isNegative(line.end_balance) ? 'text-danger' : (isZero(line.end_balance) ? 'text-muted' : '')}">
+                                            <t t-esc="formatAmount(line.end_balance)"/>
+                                        </span>
+                                    </td>
+                                    <td class="text-center o_bs_info_cell">
+                                        <button t-if="line.type === 'account'"
+                                                type="button"
+                                                class="btn btn-link btn-sm p-0 text-muted o_bs_info_btn"
+                                                title="View Journal Items"
+                                                t-on-click="() => this.openJournalItems(line)">
+                                            <i class="fa fa-info-circle"/>
+                                        </button>
+                                    </td>
+                                </tr>
+                            </t>
+                        </tbody>
+                    </table>
+
+                    <table t-elif="isGeneralLedger" class="table table-sm o_bs_table mb-0">
+                        <thead>
+                            <tr class="o_bs_thead_row">
+                                <th class="border-0"/>
+                                <th class="border-0 fw-normal text-muted">Date</th>
+                                <th class="border-0 fw-normal text-muted">Partner</th>
+                                <th class="border-0 text-end fw-normal text-muted">Currency</th>
+                                <th class="border-0 text-end o_bs_amount_col fw-normal text-muted">Debit</th>
+                                <th class="border-0 text-end o_bs_amount_col fw-normal text-muted">Credit</th>
+                                <th class="border-0 text-end o_bs_amount_col fw-normal text-muted">Balance</th>
+                                <th class="border-0 o_bs_info_col"/>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <t t-foreach="visibleLines" t-as="line" t-key="line.id">
+                                <tr t-attf-class="o_bs_row o_bs_type_#{line.type} o_bs_level_#{line.level} #{line.expandable ? 'o_bs_expandable' : ''}"
+                                    t-on-click="() => this.toggleExpand(line)">
+                                    <td class="o_bs_name_cell">
+                                        <span class="o_bs_indent" t-attf-style="padding-left: #{line.level * 20}px;">
+                                            <t t-if="line.type === 'category' and line.expandable">
+                                                <i t-attf-class="fa #{state.expanded[line.id] ? 'fa-caret-down' : 'fa-caret-right'} o_bs_caret me-2"/>
+                                            </t>
+                                            <t t-if="line.type === 'move_line'">
+                                                <a href="#"
+                                                   class="o_bs_account_link text-decoration-none"
+                                                   t-on-click.prevent.stop="() => this.openJournalEntry(line)">
+                                                    <t t-esc="line.name"/>
+                                                </a>
+                                            </t>
+                                            <t t-else="">
+                                                <t t-esc="line.name"/>
+                                            </t>
+                                        </span>
+                                    </td>
+                                    <td class="text-muted small text-nowrap" t-esc="line.date"/>
+                                    <td class="text-muted small" t-esc="line.partner"/>
+                                    <td class="text-end text-muted small text-nowrap" t-esc="line.currency_label"/>
+                                    <td class="text-end o_bs_amount_cell">
+                                        <span t-attf-class="#{isZero(line.debit) ? 'text-muted' : ''}">
+                                            <t t-esc="formatAmount(line.debit)"/>
+                                        </span>
+                                    </td>
+                                    <td class="text-end o_bs_amount_cell">
+                                        <span t-attf-class="#{isZero(line.credit) ? 'text-muted' : ''}">
+                                            <t t-esc="formatAmount(line.credit)"/>
+                                        </span>
+                                    </td>
+                                    <td class="text-end o_bs_amount_cell">
+                                        <span t-attf-class="#{isNegative(line.balance) ? 'text-danger' : (isZero(line.balance) ? 'text-muted' : '')}">
+                                            <t t-esc="formatAmount(line.balance)"/>
+                                        </span>
+                                    </td>
+                                    <td class="text-center o_bs_info_cell">
+                                        <button t-if="line.type === 'move_line'"
+                                                type="button"
+                                                class="btn btn-link btn-sm p-0 text-muted o_bs_info_btn"
+                                                title="Open Journal Entry"
+                                                t-on-click.stop="() => this.openJournalEntry(line)">
+                                            <i class="fa fa-info-circle"/>
+                                        </button>
+                                        <button t-elif="line.type === 'category' and line.account_id"
+                                                type="button"
+                                                class="btn btn-link btn-sm p-0 text-muted o_bs_info_btn"
+                                                title="View Journal Items"
+                                                t-on-click.stop="() => this.openJournalItems(line)">
+                                            <i class="fa fa-info-circle"/>
+                                        </button>
+                                    </td>
+                                </tr>
+                            </t>
+                        </tbody>
+                    </table>
+
+                    <table t-elif="isPartnerLedger" class="table table-sm o_bs_table mb-0">
+                        <thead>
+                            <tr class="o_bs_thead_row">
+                                <th class="border-0"/>
+                                <th class="border-0 fw-normal text-muted">Journal</th>
+                                <th class="border-0 fw-normal text-muted">Account</th>
+                                <th class="border-0 fw-normal text-muted">Date</th>
+                                <th class="border-0 fw-normal text-muted">Due Date</th>
+                                <th class="border-0 fw-normal text-muted">Matching</th>
+                                <th class="border-0 text-end o_bs_amount_col fw-normal text-muted">Debit</th>
+                                <th class="border-0 text-end o_bs_amount_col fw-normal text-muted">Credit</th>
+                                <th class="border-0 text-end fw-normal text-muted">Amount Currency</th>
+                                <th class="border-0 text-end o_bs_amount_col fw-normal text-muted">Balance</th>
+                                <th class="border-0 o_bs_info_col"/>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <t t-foreach="visibleLines" t-as="line" t-key="line.id">
+                                <tr t-attf-class="o_bs_row o_bs_type_#{line.type} o_bs_level_#{line.level} #{line.expandable ? 'o_bs_expandable' : ''}"
+                                    t-on-click="() => this.toggleExpand(line)">
+                                    <td class="o_bs_name_cell">
+                                        <span class="o_bs_indent" t-attf-style="padding-left: #{line.level * 20}px;">
+                                            <t t-if="line.type === 'category' and line.expandable">
+                                                <i t-attf-class="fa #{state.expanded[line.id] ? 'fa-caret-down' : 'fa-caret-right'} o_bs_caret me-2"/>
+                                            </t>
+                                            <t t-if="line.type === 'move_line'">
+                                                <a href="#"
+                                                   class="o_bs_account_link text-decoration-none"
+                                                   t-on-click.prevent.stop="() => this.openJournalEntry(line)">
+                                                    <t t-esc="line.name"/>
+                                                </a>
+                                            </t>
+                                            <t t-else="">
+                                                <t t-esc="line.name"/>
+                                            </t>
+                                        </span>
+                                    </td>
+                                    <td class="text-muted small text-nowrap" t-esc="line.journal"/>
+                                    <td class="text-muted small text-nowrap" t-esc="line.account"/>
+                                    <td class="text-muted small text-nowrap" t-esc="line.date"/>
+                                    <td class="text-muted small text-nowrap" t-esc="line.due_date"/>
+                                    <td class="text-muted small text-nowrap" t-esc="line.matching"/>
+                                    <td class="text-end o_bs_amount_cell">
+                                        <t t-if="line.debit !== undefined and line.debit !== null">
+                                            <span t-attf-class="#{isZero(line.debit) ? 'text-muted' : ''}">
+                                                <t t-esc="formatAmount(line.debit)"/>
+                                            </span>
+                                        </t>
+                                    </td>
+                                    <td class="text-end o_bs_amount_cell">
+                                        <t t-if="line.credit !== undefined and line.credit !== null">
+                                            <span t-attf-class="#{isZero(line.credit) ? 'text-muted' : ''}">
+                                                <t t-esc="formatAmount(line.credit)"/>
+                                            </span>
+                                        </t>
+                                    </td>
+                                    <td class="text-end text-muted small text-nowrap" t-esc="line.currency_label"/>
+                                    <td class="text-end o_bs_amount_cell">
+                                        <t t-if="line.balance !== undefined and line.balance !== null">
+                                            <span t-attf-class="#{isNegative(line.balance) ? 'text-danger' : (isZero(line.balance) ? 'text-muted' : '')}">
+                                                <t t-esc="formatAmount(line.balance)"/>
+                                            </span>
+                                        </t>
+                                    </td>
+                                    <td class="text-center o_bs_info_cell">
+                                        <button t-if="line.type === 'move_line'"
+                                                type="button"
+                                                class="btn btn-link btn-sm p-0 text-muted o_bs_info_btn"
+                                                title="Open Journal Entry"
+                                                t-on-click.stop="() => this.openJournalEntry(line)">
+                                            <i class="fa fa-info-circle"/>
+                                        </button>
+                                        <button t-elif="line.type === 'category' and line.partner_id"
+                                                type="button"
+                                                class="btn btn-link btn-sm p-0 text-muted o_bs_info_btn"
+                                                title="View Partner Journal Items"
+                                                t-on-click.stop="() => this.openPartnerItems(line)">
+                                            <i class="fa fa-info-circle"/>
+                                        </button>
+                                    </td>
+                                </tr>
+                            </t>
+                        </tbody>
+                    </table>
+
+                    <table t-elif="isTaxReport" class="table table-sm o_bs_table mb-0">
+                        <thead>
+                            <tr class="o_bs_thead_row">
+                                <th class="border-0"/>
+                                <th class="border-0 text-end o_bs_amount_col fw-normal text-muted">Total</th>
+                                <th class="border-0 text-end o_bs_amount_col fw-normal text-muted">Exempt</th>
+                                <th class="border-0 text-end o_bs_amount_col fw-normal text-muted">Non-Taxable</th>
+                                <th class="border-0 text-end o_bs_amount_col fw-normal text-muted">Taxable</th>
+                                <th class="border-0 text-end fw-normal text-muted">Tax Rate</th>
+                                <th class="border-0 text-end o_bs_amount_col fw-normal text-muted">Tax</th>
+                                <th class="border-0 o_bs_info_col"/>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <t t-foreach="visibleLines" t-as="line" t-key="line.id">
+                                <tr t-attf-class="o_bs_row o_bs_type_#{line.type} o_bs_level_#{line.level} #{line.is_section_style ? 'o_bs_section_style' : ''}">
+                                    <td class="o_bs_name_cell">
+                                        <span class="o_bs_indent" t-attf-style="padding-left: #{line.level * 20}px;">
+                                            <t t-if="line.type === 'tax_line' and line.tax_id">
+                                                <a href="#"
+                                                   class="o_bs_account_link text-decoration-none"
+                                                   t-on-click.prevent="() => this.openTaxItems(line)">
+                                                    <t t-esc="line.name"/>
+                                                </a>
+                                            </t>
+                                            <t t-else="">
+                                                <t t-esc="line.name"/>
+                                            </t>
+                                        </span>
+                                    </td>
+                                    <td class="text-end o_bs_amount_cell">
+                                        <t t-if="line.total_amount !== undefined and line.total_amount !== null">
+                                            <span t-attf-class="#{isNegative(line.total_amount) ? 'text-danger' : (isZero(line.total_amount) ? 'text-muted' : '')}">
+                                                <t t-esc="formatAmount(line.total_amount)"/>
+                                            </span>
+                                        </t>
+                                    </td>
+                                    <td class="text-end o_bs_amount_cell">
+                                        <t t-if="line.exempt !== undefined and line.exempt !== null">
+                                            <span t-attf-class="#{isNegative(line.exempt) ? 'text-danger' : (isZero(line.exempt) ? 'text-muted' : '')}">
+                                                <t t-esc="formatAmount(line.exempt)"/>
+                                            </span>
+                                        </t>
+                                    </td>
+                                    <td class="text-end o_bs_amount_cell">
+                                        <t t-if="line.non_taxable !== undefined and line.non_taxable !== null">
+                                            <span t-attf-class="#{isNegative(line.non_taxable) ? 'text-danger' : (isZero(line.non_taxable) ? 'text-muted' : '')}">
+                                                <t t-esc="formatAmount(line.non_taxable)"/>
+                                            </span>
+                                        </t>
+                                    </td>
+                                    <td class="text-end o_bs_amount_cell">
+                                        <t t-if="line.taxable !== undefined and line.taxable !== null">
+                                            <span t-attf-class="#{isNegative(line.taxable) ? 'text-danger' : (isZero(line.taxable) ? 'text-muted' : '')}">
+                                                <t t-esc="formatAmount(line.taxable)"/>
+                                            </span>
+                                        </t>
+                                    </td>
+                                    <td class="text-end text-muted small text-nowrap" t-esc="line.tax_rate"/>
+                                    <td class="text-end o_bs_amount_cell">
+                                        <t t-if="line.tax !== undefined and line.tax !== null">
+                                            <span t-attf-class="#{isNegative(line.tax) ? 'text-danger' : (isZero(line.tax) ? 'text-muted' : '')}">
+                                                <t t-esc="formatAmount(line.tax)"/>
+                                            </span>
+                                        </t>
+                                    </td>
+                                    <td class="text-center o_bs_info_cell">
+                                        <button t-if="line.type === 'tax_line' and line.tax_id"
+                                                type="button"
+                                                class="btn btn-link btn-sm p-0 text-muted o_bs_info_btn"
+                                                title="View Tax Journal Items"
+                                                t-on-click="() => this.openTaxItems(line)">
+                                            <i class="fa fa-info-circle"/>
+                                        </button>
+                                    </td>
+                                </tr>
+                            </t>
+                        </tbody>
+                    </table>
+
+                    <table t-else="" class="table table-sm o_bs_table mb-0">
+                        <thead>
+                            <tr class="o_bs_thead_row">
+                                <th class="border-0"/>
+                                <th class="border-0 text-end o_bs_amount_col fw-normal text-muted">
+                                    <t t-if="state.data.has_comparison">
+                                        <t t-esc="dateFilterLabel"/>
+                                    </t>
+                                    <t t-else="">Balance</t>
+                                </th>
+                                <th t-if="state.data.has_comparison"
+                                    class="border-0 text-end o_bs_amount_col fw-normal text-muted">
+                                    <t t-esc="comparisonColumnHeader"/>
+                                </th>
+                                <th class="border-0 o_bs_info_col"/>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <t t-foreach="visibleLines" t-as="line" t-key="line.id">
+                                <tr t-attf-class="o_bs_row o_bs_type_#{line.type} o_bs_level_#{line.level} #{line.expandable ? 'o_bs_expandable' : ''} #{line.is_section_style ? 'o_bs_section_style' : ''}"
+                                    t-on-click="() => this.toggleExpand(line)">
+                                    <td class="o_bs_name_cell">
+                                        <span class="o_bs_indent" t-attf-style="padding-left: #{line.level * 20}px;">
+                                            <t t-if="line.type === 'category' and line.expandable">
+                                                <i t-attf-class="fa #{state.expanded[line.id] ? 'fa-caret-down' : 'fa-caret-right'} o_bs_caret me-2"/>
+                                            </t>
+                                            <t t-if="line.type === 'account'">
+                                                <a href="#"
+                                                   class="o_bs_account_link text-decoration-none"
+                                                   t-on-click.prevent.stop="() => this.openJournalItems(line)">
+                                                    <t t-esc="line.name"/>
+                                                </a>
+                                            </t>
+                                            <t t-else="">
+                                                <t t-esc="line.name"/>
+                                            </t>
+                                        </span>
+                                    </td>
+                                    <td class="text-end o_bs_amount_cell">
+                                        <t t-if="line.balance !== undefined and line.balance !== null">
+                                            <span t-attf-class="#{isNegative(line.balance) ? 'text-danger' : (isZero(line.balance) ? 'text-muted' : '')}">
+                                                <t t-esc="formatAmount(line.balance)"/>
+                                            </span>
+                                        </t>
+                                    </td>
+                                    <td t-if="state.data.has_comparison" class="text-end o_bs_amount_cell">
+                                        <t t-if="line.comp_balance !== undefined and line.comp_balance !== null">
+                                            <span t-attf-class="#{isNegative(line.comp_balance) ? 'text-danger' : (isZero(line.comp_balance) ? 'text-muted' : '')}">
+                                                <t t-esc="formatAmount(line.comp_balance)"/>
+                                            </span>
+                                        </t>
+                                    </td>
+                                    <td class="text-center o_bs_info_cell">
+                                        <t t-if="line.type === 'account'">
+                                            <button type="button"
+                                                    class="btn btn-link btn-sm p-0 text-muted o_bs_info_btn"
+                                                    title="View Journal Items"
+                                                    t-on-click.stop="() => this.openJournalItems(line)">
+                                                <i class="fa fa-info-circle"/>
+                                            </button>
+                                        </t>
+                                        <t t-elif="line.type === 'category' and line.expandable">
+                                            <i class="fa fa-info-circle text-muted o_bs_info_muted"/>
+                                        </t>
+                                    </td>
+                                </tr>
+                            </t>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </t>
+</templates>

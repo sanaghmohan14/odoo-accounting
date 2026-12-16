@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="action_om_balance_sheet_view" model="ir.actions.client">
+        <field name="name">Balance Sheet</field>
+        <field name="tag">om_balance_sheet_view</field>
+        <field name="params">{'report_type': 'balance_sheet'}</field>
+    </record>
+
+    <record id="accounting_pdf_reports.menu_account_report_bs" model="ir.ui.menu">
+        <field name="action" ref="action_om_balance_sheet_view"/>
+    </record>
+
+    <record id="action_om_profit_and_loss_view" model="ir.actions.client">
+        <field name="name">Profit and Loss</field>
+        <field name="tag">om_balance_sheet_view</field>
+        <field name="params">{'report_type': 'profit_and_loss'}</field>
+    </record>
+
+    <record id="accounting_pdf_reports.menu_account_report_pl" model="ir.ui.menu">
+        <field name="action" ref="action_om_profit_and_loss_view"/>
+    </record>
+
+    <record id="action_om_cash_flow_view" model="ir.actions.client">
+        <field name="name">Cash Flow Statement</field>
+        <field name="tag">om_balance_sheet_view</field>
+        <field name="params">{'report_type': 'cash_flow'}</field>
+    </record>
+
+    <record id="accounting_pdf_reports.menu_account_report_cash_flow" model="ir.ui.menu">
+        <field name="action" ref="action_om_cash_flow_view"/>
+    </record>
+
+    <record id="action_om_trial_balance_view" model="ir.actions.client">
+        <field name="name">Trial Balance</field>
+        <field name="tag">om_balance_sheet_view</field>
+        <field name="params">{'report_type': 'trial_balance'}</field>
+    </record>
+
+    <record id="accounting_pdf_reports.menu_general_balance_report" model="ir.ui.menu">
+        <field name="action" ref="action_om_trial_balance_view"/>
+    </record>
+
+    <record id="action_om_general_ledger_view" model="ir.actions.client">
+        <field name="name">General Ledger</field>
+        <field name="tag">om_balance_sheet_view</field>
+        <field name="params">{'report_type': 'general_ledger'}</field>
+    </record>
+
+    <record id="accounting_pdf_reports.menu_general_ledger" model="ir.ui.menu">
+        <field name="action" ref="action_om_general_ledger_view"/>
+    </record>
+
+    <record id="action_om_partner_ledger_view" model="ir.actions.client">
+        <field name="name">Partner Ledger</field>
+        <field name="tag">om_balance_sheet_view</field>
+        <field name="params">{'report_type': 'partner_ledger'}</field>
+    </record>
+
+    <record id="accounting_pdf_reports.menu_partner_ledger" model="ir.ui.menu">
+        <field name="action" ref="action_om_partner_ledger_view"/>
+    </record>
+
+    <record id="action_om_tax_report_view" model="ir.actions.client">
+        <field name="name">Tax Return</field>
+        <field name="tag">om_balance_sheet_view</field>
+        <field name="params">{'report_type': 'tax_report'}</field>
+    </record>
+
+    <record id="accounting_pdf_reports.menu_account_report" model="ir.ui.menu">
+        <field name="action" ref="action_om_tax_report_view"/>
+    </record>
+
+</odoo>

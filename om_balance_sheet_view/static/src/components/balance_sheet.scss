@@ -1,0 +1,146 @@
+.o_om_balance_sheet {
+    background-color: var(--o-web-client-bg, var(--bs-tertiary-bg, #f6f7fa));
+
+    .o_bs_control_panel {
+        background-color: var(--o-view-background-color, var(--bs-body-bg, #ffffff));
+    }
+
+    .o_bs_filter_btn {
+        font-size: 0.85rem;
+    }
+
+    .o_bs_search_box {
+        width: 190px;
+    }
+
+    .o_bs_tb_group_hdr {
+        background-color: rgba(128, 128, 128, 0.08);
+        font-size: 0.85rem;
+    }
+
+    .o_bs_unposted_banner {
+        background-color: #4f85b8;
+    }
+
+    .o_bs_paper {
+        max-width: 960px;
+        background-color: var(--o-view-background-color, var(--bs-body-bg, #ffffff));
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+        overflow-x: auto;
+
+        &.o_bs_paper_wide {
+            max-width: 1320px;
+        }
+    }
+
+    .o_bs_table {
+        font-size: 0.875rem;
+        line-height: 1.4;
+
+        th, td {
+            vertical-align: middle;
+            padding-top: 0.42rem;
+            padding-bottom: 0.42rem;
+            border-color: rgba(128, 128, 128, 0.16);
+        }
+
+        thead th {
+            white-space: nowrap;
+        }
+
+        .o_bs_name_cell {
+            min-width: 240px;
+            white-space: nowrap;
+        }
+
+        .o_bs_amount_col,
+        .o_bs_amount_cell {
+            min-width: 115px;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+        }
+
+        .o_bs_info_col,
+        .o_bs_info_cell {
+            width: 34px;
+            min-width: 34px;
+        }
+    }
+
+    .o_bs_row {
+        &.o_bs_type_section,
+        &.o_bs_section_style {
+            background-color: rgba(128, 128, 128, 0.12);
+            font-weight: 700;
+
+            td {
+                border-top: none;
+                padding-top: 0.5rem;
+                padding-bottom: 0.5rem;
+            }
+        }
+
+        &.o_bs_type_subsection {
+            font-weight: 700;
+        }
+
+        &.o_bs_type_total {
+            font-weight: 700;
+
+            td {
+                border-top: 1px solid rgba(128, 128, 128, 0.35);
+            }
+        }
+
+        &.o_bs_type_grand_total {
+            font-weight: 700;
+
+            td {
+                border-top: 1px solid rgba(128, 128, 128, 0.55);
+                border-bottom: none;
+                padding-top: 0.55rem;
+                padding-bottom: 0.55rem;
+            }
+        }
+
+        &.o_bs_expandable {
+            cursor: pointer;
+
+            &:hover {
+                background-color: rgba(128, 128, 128, 0.06);
+            }
+        }
+
+        &.o_bs_type_account:hover {
+            background-color: rgba(128, 128, 128, 0.05);
+        }
+    }
+
+    .o_bs_caret {
+        width: 10px;
+        text-align: center;
+        opacity: 0.65;
+    }
+
+    .o_bs_account_link {
+        color: inherit;
+
+        &:hover {
+            text-decoration: underline !important;
+            color: var(--bs-primary, #714b67);
+        }
+    }
+
+    .o_bs_info_muted {
+        opacity: 0.4;
+        font-size: 0.85rem;
+    }
+
+    .o_bs_info_btn {
+        opacity: 0.65;
+
+        &:hover {
+            opacity: 1;
+        }
+    }
+}
